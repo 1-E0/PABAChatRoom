@@ -3,8 +3,10 @@ package com.c14240126.pabachatroom
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.Path
 
 data class ChatMessage(
     val id: String? = null,
@@ -23,13 +25,16 @@ interface ChatApiService {
     suspend fun getMessages(): List<ChatMessage>
 
     @POST("messages")
-    suspend fun sendMessage(@Body message: ChatMessage): ChatMessage
+    suspend fun sendMessage(@Body chatMessage: ChatMessage): ChatMessage
 
     @GET("users")
-    suspend fun getUsers(): List<ActiveUser>
+    suspend fun getActiveUsers(): List<ActiveUser>
 
     @POST("users")
-    suspend fun addUser(@Body user: ActiveUser): ActiveUser
+    suspend fun registerUser(@Body user: ActiveUser): ActiveUser
+
+    @DELETE("users/{id}")
+    suspend fun removeUser(@Path("id") userId: String)
 }
 
 object ChatClient {
