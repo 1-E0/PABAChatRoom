@@ -16,11 +16,15 @@ import com.c14240126.pabachatroom.databinding.ActivityMainBinding
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var chatAdapter: ChatAdapter
+    private lateinit var galleryAdapter: GalleryAdapter
     private var currentMessages: List<ChatMessage> = emptyList()
     private var savedUsername: String = ""
     private var savedUserId: String = ""
@@ -46,17 +50,17 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-        // 24. Setting spinner
+        // Setting spinner
         binding.spinnerColor.adapter = ArrayAdapter(
             this,
             R.layout.simple_spinner_dropdown_item,
             colorOptions.map { it.first }
         )
 
-        // 25. SharedPreferences
+        // SharedPreferences
         val prefs: SharedPreferences = getSharedPreferences("ChatPrefs", MODE_PRIVATE)
 
-        // 26. Restore session
+        // Restore session
         savedUsername = prefs.getString("username", "") ?: ""
         savedUserId = prefs.getString("userId", "") ?: ""
         val savedColorIndex: Int = prefs.getInt("colorIndex", 0)
@@ -66,7 +70,7 @@ class MainActivity : AppCompatActivity() {
         }
         updatesSessionUI(savedUsername.isNotEmpty())
 
-        // 27. Setup recyclerview
+        // Setup recyclerview chat
         chatAdapter = ChatAdapter(messages = emptyList(), currentUser = savedUsername)
         binding.rvChat.apply {
             layoutManager = LinearLayoutManager(this@MainActivity).apply {
@@ -75,7 +79,14 @@ class MainActivity : AppCompatActivity() {
             adapter = chatAdapter
         }
 
-        // 28. Auth button click listener
+        // Setup recyclerview gallery (top)
+        galleryAdapter = GalleryAdapter(emptyList())
+        binding.rvGallery.apply {
+            layoutManager = LinearLayoutManager(this@MainActivity, LinearLayoutManager.HORIZONTAL, false)
+            adapter = galleryAdapter
+        }
+
+        // Auth button click listener
         binding.btnAuth.setOnClickListener {
             if (savedUsername.isEmpty()) {
                 val inputName: String = binding.etSender.text.toString().trim()
@@ -89,15 +100,16 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // 31. Periodic refresh every 3 seconds
+        // Periodic refresh every 3 seconds
         lifecycleScope.launch {
             while (isActive) {
                 loadMessages()
+                loadGallery()
                 delay(3000)
             }
         }
 
-        // 32. Send button click listener
+        // Send button click listener
         binding.btnSend.setOnClickListener {
             val text: String = binding.etMessage.text.toString().trim()
             val selectedColorHex: String = colorOptions[binding.spinnerColor.selectedItemPosition].second
@@ -107,9 +119,39 @@ class MainActivity : AppCompatActivity() {
                 sendNewMessage(sender = savedUsername, message = text, color = selectedColorHex)
             }
         }
+
+        // Foto button click listener
+        binding.btnFoto.setOnClickListener {
+            if (savedUsername.isEmpty()) {
+                Toast.makeText(this, "Please save your sender name first", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            var imageUrl = binding.etMessage.text.toString().trim()
+            if (imageUrl.isEmpty()) {
+                val randomId = (1..1000).random()
+                imageUrl = "https://picsum.photos/id/$randomId/600/400"
+            }
+            binding.etMessage.text.clear()
+
+            lifecycleScope.launch {
+                try {
+                    val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
+                    val currentDate = dateFormat.format(Date())
+                    GalleryClient.service.uploadImage(
+                        GalleryItem(
+                            sender = savedUsername,
+                            imageUrl = imageUrl,
+                            date = currentDate
+                        )
+                    )
+                    loadGallery()
+                } catch (e: Exception) {
+                    Toast.makeText(this@MainActivity, "Gagal upload foto: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
     }
 
-    // 29. loginWithUniqueCheck
     private fun loginWithUniqueCheck(inputName: String, prefs: SharedPreferences) {
         binding.btnAuth.isEnabled = false
         binding.btnAuth.text = "Cek..."
@@ -144,7 +186,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // 30. logoutUser
     private fun logoutUser(prefs: SharedPreferences) {
         binding.btnAuth.isEnabled = false
         lifecycleScope.launch {
@@ -173,6 +214,21 @@ class MainActivity : AppCompatActivity() {
                 chatAdapter.updateData(currentMessages, savedUsername)
                 if (currentMessages.isNotEmpty()) {
                     binding.rvChat.scrollToPosition(currentMessages.size - 1)
+                }
+            } catch (e: Exception) {
+            }
+        }
+    }
+
+    private fun loadGallery() {
+        lifecycleScope.launch {
+            try {
+                val items = GalleryClient.service.getGallery()
+                // Take the last 10 images as requested
+                val latest10 = items.takeLast(10)
+                galleryAdapter.updateData(latest10)
+                if (latest10.isNotEmpty()) {
+                    binding.rvGallery.scrollToPosition(latest10.size - 1)
                 }
             } catch (e: Exception) {
             }

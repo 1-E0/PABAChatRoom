@@ -13,6 +13,7 @@
         android:id="@+id/etSender"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:autofillHints="username"
         android:hint="Nama Pengirim"
         android:inputType="text"
         app:layout_constraintEnd_toStartOf="@+id/spinnerColor"
@@ -39,6 +40,19 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="@+id/etSender" />
 
+    <!-- Gallery RecyclerView (Top of chat room) -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvGallery"
+        android:layout_width="0dp"
+        android:layout_height="130dp"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal"
+        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/etSender"
+        tools:listitem="@layout/item_gallery" />
+
     <!-- RecyclerView for Chat Messages -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvChat"
@@ -49,27 +63,38 @@
         app:layout_constraintBottom_toTopOf="@+id/etMessage"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/etSender" />
+        app:layout_constraintTop_toBottomOf="@+id/rvGallery" />
 
-    <!-- Bottom Layout for Message Input and Send Button -->
+    <!-- Bottom Layout for Message Input, Foto Button, and Send Button -->
     <EditText
         android:id="@+id/etMessage"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:autofillHints="message"
         android:hint="Tulis pesan..."
         android:inputType="text"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@+id/btnSend"
+        app:layout_constraintEnd_toStartOf="@+id/btnFoto"
         app:layout_constraintStart_toStartOf="parent" />
+
+    <Button
+        android:id="@+id/btnFoto"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:text="Foto"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@+id/btnSend"
+        app:layout_constraintStart_toEndOf="@+id/etMessage" />
 
     <Button
         android:id="@+id/btnSend"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
+        android:layout_marginStart="4dp"
         android:text="Kirim"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@+id/etMessage" />
+        app:layout_constraintStart_toEndOf="@+id/btnFoto" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
